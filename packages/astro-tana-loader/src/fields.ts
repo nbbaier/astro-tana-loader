@@ -13,6 +13,16 @@
 
 import type { TanaChildNode, TanaFieldValue } from "./types";
 
+function normalizeFieldName(rawName: string): string {
+	const withoutEmphasis = rawName.replace(/\*/g, "");
+	return withoutEmphasis.trim();
+}
+
+function normalizeFieldValue(rawValue: string): string {
+	const withoutInlineRefs = rawValue.replace(/<[^>]+>/g, "").trim();
+	return withoutInlineRefs.replace(/\s+/g, " ").trim();
+}
+
 /**
  * Parse a Tana node's children into field key-value pairs.
  *
@@ -25,7 +35,7 @@ export function extractFields(children: TanaChildNode[]): TanaFieldValue[] {
 	const fields: TanaFieldValue[] = [];
 
 	for (const child of children) {
-		const name = child.name;
+		const name = normalizeFieldName(child.name);
 		if (!name) continue;
 
 		// Check if this looks like a field child
@@ -39,7 +49,9 @@ export function extractFields(children: TanaChildNode[]): TanaFieldValue[] {
 
 		if (subChildren.length > 0) {
 			// Multi-value field: collect all sub-child names
-			const values = subChildren.map((sc) => sc.name).filter(Boolean);
+			const values = subChildren
+				.map((sc) => normalizeFieldValue(sc.name))
+				.filter(Boolean);
 
 			fields.push({
 				name,
@@ -49,9 +61,12 @@ export function extractFields(children: TanaChildNode[]): TanaFieldValue[] {
 			// Simple field or the name itself is meaningful
 			// For read_node responses, the description field might hold the value
 			const description = child.description;
+			const value = description
+				? normalizeFieldValue(description)
+				: normalizeFieldValue(child.name);
 			fields.push({
 				name,
-				value: description ?? name,
+				value,
 			});
 		}
 	}

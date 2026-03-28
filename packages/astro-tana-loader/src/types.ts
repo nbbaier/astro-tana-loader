@@ -7,7 +7,7 @@ export interface TanaNode {
 	id: string;
 	name: string;
 	description?: string;
-	tags?: string[];
+	tags?: Array<string | { name?: string }>;
 	tagIds?: string[];
 	workspaceId?: string;
 	docType?: string;
@@ -21,7 +21,7 @@ export interface TanaNode {
 export interface TanaChildNode {
         id: string;
         name: string;
-        tags?: string[];
+	tags?: Array<string | { name?: string }>;
         tagIds?: string[];
         childCount?: number;
         created?: string;
@@ -77,6 +77,18 @@ export interface TanaLoaderOptions extends TanaApiConfig {
 	 * @default false
 	 */
 	fetchFields?: boolean;
+
+	/**
+	 * Include non-field children in the entry data.
+	 * @default false
+	 */
+	includeChildren?: boolean;
+
+	/**
+	 * Maximum number of child nodes to fetch when extracting fields or children.
+	 * @default 200
+	 */
+	childrenLimit?: number;
 
 	/**
 	 * Maximum depth when reading node children for field extraction.

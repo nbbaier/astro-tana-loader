@@ -33,6 +33,20 @@ import type {
 	TanaNode,
 } from "./types";
 
+function coerceTags(tags: TanaChildNode["tags"]): string[] {
+	if (!tags) return [];
+	return tags
+		.map((tag) => {
+			if (typeof tag === "string") return tag;
+			if (tag && typeof tag === "object") {
+				const name = (tag as { name?: unknown }).name;
+				return typeof name === "string" ? name : "";
+			}
+			return "";
+		})
+		.filter(Boolean);
+}
+
 export function tanaCollectionLoader(
 	options: TanaCollectionLoaderOptions,
 ): Loader {
@@ -76,7 +90,7 @@ export function tanaCollectionLoader(
 			if (filterByTag) {
 				const tagLower = filterByTag.toLowerCase();
 				children = children.filter((child) =>
-					child.tags?.some((t) => t.toLowerCase() === tagLower),
+					coerceTags(child.tags).some((tag) => tag.toLowerCase() === tagLower),
 				);
 				logger.info(
 					`Filtered to ${children.length} children with tag "${filterByTag}"`,
@@ -106,7 +120,7 @@ export function tanaCollectionLoader(
 				} else {
 					entryData = {
 						name: child.name,
-						tags: child.tags ?? [],
+						tags: coerceTags(child.tags),
 						tagIds: child.tagIds ?? [],
 						created: child.created,
 						childCount: child.childCount ?? 0,

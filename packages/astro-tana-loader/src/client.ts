@@ -13,8 +13,17 @@ export class TanaClient {
 
 	constructor(config: TanaApiConfig) {
 		// Strip trailing slash
-		this.endpoint = config.endpoint.replace(/\/$/, "");
+		this.endpoint = this.normalizeEndpoint(config.endpoint);
 		this.token = config.token;
+	}
+
+	private normalizeEndpoint(endpoint: string): string {
+		let normalized = endpoint.trim();
+		if (!normalized) return normalized;
+		if (!/^https?:\/\//i.test(normalized)) {
+			normalized = `http://${normalized}`;
+		}
+		return normalized.replace(/\/$/, "");
 	}
 
 	private get headers(): Record<string, string> {
@@ -31,10 +40,11 @@ export class TanaClient {
 	 * Search for nodes by tag ID (hasType query).
 	 */
 	async searchByTag(tagId: string, limit = 100): Promise<TanaNode[]> {
-		const query = encodeURIComponent(JSON.stringify({ hasType: tagId }));
-		const url = `${this.endpoint}/nodes/search?query=${query}&limit=${limit}`;
+		const url = new URL(`${this.endpoint}/nodes/search`);
+		url.searchParams.set("query[hasType]", tagId);
+		url.searchParams.set("limit", String(limit));
 
-		const response = await fetch(url, { headers: this.headers });
+		const response = await fetch(url.toString(), { headers: this.headers });
 
 		if (!response.ok) {
 			throw new Error(
@@ -65,6 +75,30 @@ export class TanaClient {
 		}
 
 		return response.json();
+	}
+
+	/**
+	 * Read a single node with its children as structured data.
+	 */
+	async readNodeWithChildren(
+		nodeId: string,
+		limit = 200,
+	): Promise<TanaNode & { children?: TanaChildNode[] }> {
+		const url = `${this.endpoint}/nodes/${nodeId}/children?limit=${limit}&offset=0`;
+		const response = await fetch(url, { headers: this.headers });
+
+		if (!response.ok) {
+			throw new Error(
+				`Tana read_node_children failed for ${nodeId}: ${response.status} ${response.statusText}`,
+			);
+		}
+
+		const data = await response.json();
+		return {
+			id: nodeId,
+			name: "",
+			children: data.children ?? data ?? [],
+		} as TanaNode & { children?: TanaChildNode[] };
 	}
 
 	/**

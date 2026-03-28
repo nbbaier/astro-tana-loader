@@ -1,11 +1,33 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
+// src/pages/index.astro
+import { getCollection } from "astro:content";
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+const posts = await getCollection("posts");
+const episodes = await getCollection("podcasts");
 ---
 
-<Layout>
-	<Welcome />
-</Layout>
+<div>
+   <!-- <h2>Episodes</h2>
+   <ul>
+      {
+         episodes.map((episode) => (
+            <li>
+               <a href={`/episodes/${episode.id.replace(/\W/g, "-")}`}>
+                  {episode.data.title}
+               </a>
+            </li>
+         ))
+      }
+   </ul> -->
+   <ul>
+      {
+         posts.map((post) => (
+            <li>
+               <h2>{post.data.name}</h2>
+               <p>{post.data.description}</p>
+               <time>{post.data.created}</time>
+            </li>
+         ))
+      }
+   </ul>
+</div>

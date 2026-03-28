@@ -1,40 +1,8 @@
 {
-  "name": "astro-tana-loader",
-  "version": "0.1.0",
-  "description": "Astro Content Loader for Tana nodes via the local API",
-  "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
-  },
-  "files": [
-    "dist",
-    "README.md"
-  ],
+  "name": "astro-tana-loader-monorepo",
+  "private": true,
   "workspaces": [
+    "packages/*",
     "example"
-  ],
-  "scripts": {
-    "build": "tsc",
-    "dev": "tsc --watch",
-    "prepublishOnly": "npm run build"
-  },
-  "keywords": [
-    "astro",
-    "astro-loader",
-    "tana",
-    "content-loader",
-    "cms"
-  ],
-  "peerDependencies": {
-    "astro": ">=5.0.0"
-  },
-  "devDependencies": {
-    "astro": "^5.0.0",
-    "typescript": "^5.7.0"
-  }
+  ]
 }

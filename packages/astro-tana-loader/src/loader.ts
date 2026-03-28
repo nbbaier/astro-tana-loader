@@ -36,6 +36,20 @@ import type {
 	TanaNode,
 } from "./types";
 
+function coerceTags(tags: TanaNode["tags"]): string[] {
+	if (!tags) return [];
+	return tags
+		.map((tag) => {
+			if (typeof tag === "string") return tag;
+			if (tag && typeof tag === "object") {
+				const name = (tag as { name?: unknown }).name;
+				return typeof name === "string" ? name : "";
+			}
+			return "";
+		})
+		.filter(Boolean);
+}
+
 export function tanaLoader(options: TanaLoaderOptions): Loader {
 	const {
 		endpoint,
@@ -43,6 +57,8 @@ export function tanaLoader(options: TanaLoaderOptions): Loader {
 		tagId,
 		limit = 100,
 		fetchFields = false,
+		includeChildren = false,
+		childrenLimit = 200,
 		fieldDepth = 1,
 		transform,
 		bodyField,
@@ -80,18 +96,25 @@ export function tanaLoader(options: TanaLoaderOptions): Loader {
 
 				let fields: TanaFieldValue[] = [];
 				let fieldRecord: Record<string, string | string[]> = {};
+				let nodeChildren: TanaChildNode[] = [];
 				let bodyContent: string | undefined;
 
 				// Optionally fetch field values from children
-				if (fetchFields) {
+				if (fetchFields || includeChildren) {
 					try {
-						const detailed = await client.readNode(node.id, fieldDepth);
+						const detailed = await client.readNodeWithChildren(
+							node.id,
+							childrenLimit,
+						);
 						if (detailed.children) {
-							fields = extractFields(detailed.children as TanaChildNode[]);
-							fieldRecord = fieldsToRecord(fields);
+							nodeChildren = detailed.children;
+							if (fetchFields) {
+								fields = extractFields(detailed.children as TanaChildNode[]);
+								fieldRecord = fieldsToRecord(fields);
+							}
 
 							// Extract body content if specified
-							if (bodyField) {
+							if (bodyField && fetchFields) {
 								const body = fields.find(
 									(f) => f.name.toLowerCase() === bodyField.toLowerCase(),
 								);
@@ -113,13 +136,27 @@ export function tanaLoader(options: TanaLoaderOptions): Loader {
 				if (transform) {
 					entryData = transform(node, fields);
 				} else {
+					const children = includeChildren
+						? nodeChildren
+							.map((child) => ({
+								id: child.id,
+								name: child.name,
+								description: child.description,
+								tags: coerceTags(child.tags),
+								tagIds: child.tagIds ?? [],
+								created: child.created,
+								childCount: child.childCount ?? 0,
+							}))
+						: [];
+
 					entryData = {
 						name: node.name,
 						description: node.description ?? "",
 						created: node.created,
-						tags: node.tags ?? [],
+						tags: coerceTags(node.tags),
 						tagIds: node.tagIds ?? [],
 						breadcrumb: node.breadcrumb ?? [],
+						...(includeChildren ? { children } : {}),
 						...fieldRecord,
 					};
 				}
